@@ -2,33 +2,26 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net6.0</TargetFramework>
-    <AssemblyName>MMPuL</AssemblyName>
-    <Description>bla bla bla</Description>
-    <Version>1.11.1</Version>
+    <AssemblyName>MMPuL Reforged</AssemblyName>
+    <Description></Description>
+    <Version>1.0.0</Version>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <RestoreAdditionalProjectSources>
       https://nuget.bepinex.dev/v3/index.json
     </RestoreAdditionalProjectSources>
     <LangVersion>10.0</LangVersion>
-    <Authors>@hostmods (telegram)</Authors>
+    <Authors>Carrot</Authors>
 
     <BuildTimestamp>$([System.DateTime]::Now.ToString('yyyyMMddHHmm'))</BuildTimestamp>
 
-    <AssemblyName>MMPuL-$(Version)-b$(BuildTimestamp)</AssemblyName>
+    <AssemblyName>MMPuL Reforged-$(Version)</AssemblyName>
   </PropertyGroup>
 
-  <ItemGroup>
-    <PackageReference Include="AmongUs.GameLibs.Steam"
-                      Version="2026.9.29"
-                      PrivateAssets="all"
-                      Condition="'$(Configuration)' == 'Release' Or '$(Configuration)' == 'Debug'" />
+    <ItemGroup>
+        <PackageReference Include="BepInEx.Unity.IL2CPP" Version="6.0.0-be.735" Private="false" ExcludeAssets="runtime;native" />
+        <PackageReference Include="AmongUs.GameLibs.Steam" Version="2026.9.29" PrivateAssets="all" />
 
-    <PackageReference Include="BepInEx.IL2CPP.MSBuild"
-                      Version="2.1.0-rc.1"/>
-
-    <PackageReference Include="BepInEx.Unity.IL2CPP"
-                      Version="6.0.0-be.735"
-                      Private="false"
-                      ExcludeAssets="runtime;native"/>
-  </ItemGroup>
+        <PackageReference Include="BepInEx.AutoPlugin" Version="1.1.0" PrivateAssets="all" />
+        <PackageReference Include="BepInEx.IL2CPP.MSBuild" Version="2.1.0-rc.1" PrivateAssets="all" ExcludeAssets="runtime" />
+    </ItemGroup>
 </Project>
