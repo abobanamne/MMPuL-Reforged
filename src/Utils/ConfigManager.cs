@@ -12,7 +12,7 @@ using static mmpul.src.Utils.States;
 
 namespace mmpul.src.Utils;
 
-public static class MMPuLConfig
+public static class ConfigManager
 {
     private static readonly Dictionary<string, string> Data = new(StringComparer.OrdinalIgnoreCase);
 
@@ -23,12 +23,12 @@ public static class MMPuLConfig
 
     public static void SaveGameSettings()
     {
-        SetBool("hideDebug", MMPuLGUI.hideDebug);
+        SetBool("hideDebug", MMPuLRGUI.hideDebug);
         SetFloat("alpha", alpha);
         SetBool("menuRgb", menuRgb);
         SetBool("menuRemoveBox", menuRemoveBox);
         SetInt("ChanceofDeath", ChanceofDeath);
-        SetInt("mmpulverHue", MMPuLGUI.mmpulverHue);
+        SetInt("mmpulverHue", MMPuLRGUI.mmpulverHue);
         SetBool("disabledChatWinText", disabledChatWinText);
         SetBool("AllowColorCommand", AllowColorCommand);
         SetBool("AllowColorFortegreen", AllowColorFortegreen);
@@ -108,16 +108,16 @@ public static class MMPuLConfig
 
     public static void LoadGameSettings()
     {
-        MMPuLGUI.hideDebug = GetBool("hideDebug", false);
+        MMPuLRGUI.hideDebug = GetBool("hideDebug", false);
         alpha = GetFloat("alpha", 0.5f);
         menuRgb = GetBool("menuRgb", false);
         menuRemoveBox = GetBool("menuRemoveBox", false);
         ChanceofDeath = GetInt("ChanceofDeath", 0);
-        MMPuLGUI.mmpulverHue = (byte)GetInt("mmpulverHue", 100); MMPuLGUI.mmpulverHueLast = MMPuLGUI.mmpulverHue;
+        MMPuLRGUI.mmpulverHue = (byte)GetInt("mmpulverHue", 100); MMPuLRGUI.mmpulverHueLast = MMPuLRGUI.mmpulverHue;
         disabledChatWinText = GetBool("disabledChatWinText", false);
         AllowColorCommand = GetBool("AllowColorCommand", false);
         AllowColorFortegreen = GetBool("AllowColorFortegreen", false);
-        unlockmmpulverHue = GetBool("unlockmmpulverHue", false); if (MMPuLGUI.mmpulverHue % 10 != 0 && MMPuLGUI.mmpulverHue != 255) unlockmmpulverHue = true;
+        unlockmmpulverHue = GetBool("unlockmmpulverHue", false); if (MMPuLRGUI.mmpulverHue % 10 != 0 && MMPuLRGUI.mmpulverHue != 255) unlockmmpulverHue = true;
         MoreImpsMode = GetBool("MoreImpsMode", false);
         impcount = GetInt("impcount", 3);
 

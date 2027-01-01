@@ -1,4 +1,5 @@
 ﻿using InnerNet;
+using mmpul.src.Utils;
 using System;
 using System.Linq;
 using UnityEngine;
@@ -7,9 +8,9 @@ using static mmpul.src.Utils.States;
 
 namespace mmpul.src.UI;
 
-public class MMPuLGUI : MonoBehaviour
+public class MMPuLRGUI : MonoBehaviour
 {
-    public MMPuLGUI(IntPtr ptr) : base(ptr) { }
+    public MMPuLRGUI(IntPtr ptr) : base(ptr) { }
     private Rect _windowRect = new(30, 30, 500, 350);
     private Vector2 scrollPos;
     private Vector2 scrollPos2;
@@ -35,12 +36,12 @@ public class MMPuLGUI : MonoBehaviour
         if (Input.GetKeyDown(keyCode1) && Time.time >= nextSendTime && host != null && playerVersions.ContainsKey(host.Character?.PlayerId ?? byte.MaxValue))
         {
             nextSendTime = Time.time + 10f;
-            SendGMRules();
+            Helpers.SendGMRules();
         }
         if (Input.GetKeyDown(keyCode2) && Time.time >= nextSendTime && AmongUsClient.Instance.AmHost)
         {
             nextSendTime = Time.time + 10f;
-            SendGMSettings();
+            Helpers.SendGMSettings();
         }
     }
 
@@ -90,16 +91,16 @@ public class MMPuLGUI : MonoBehaviour
                 can = !AmongUsClient.Instance.IsGameStarted && can0;
             }
             catch { }
-            if (GUILayout.Button("<size=10px>Стандартный</size>") && can) { GameModeTab = 1; Coroutines.Instance.RpcGM(); }
-            if (GUILayout.Button("<size=10px>Мини-игры</size>") && can) { GameModeTab = 2; Coroutines.Instance.RpcGM(); }
-            if (GUILayout.Button("<size=10px>Зомби</size>") && can) { GameModeTab = 3; Coroutines.Instance.RpcGM(); }
-            if (GUILayout.Button("<size=10px>Картошка</size>") && can) { GameModeTab = 4; Coroutines.Instance.RpcGM(); }
-            if (GUILayout.Button("<size=10px>Салки</size>") && can) { GameModeTab = 5; Coroutines.Instance.RpcGM(); }
-            if (GUILayout.Button("<size=10px>Море волнуется</size>") && can) { GameModeTab = 6; Coroutines.Instance.RpcGM(); }
-            if (GUILayout.Button("<size=10px>FFA</size>") && can) { GameModeTab = 7; Coroutines.Instance.RpcGM(); }
-            if (GUILayout.Button("<size=10px>К&П</size>") && can) { GameModeTab = 8; Coroutines.Instance.RpcGM(); }
-            if (GUILayout.Button("<size=10px>Забег</size>") && can) { GameModeTab = 9; Coroutines.Instance.RpcGM(); }
-            if (GUILayout.Button("<size=10px>Хитман</size>") && can) { GameModeTab = 10; Coroutines.Instance.RpcGM(); }
+            if (GUILayout.Button("<size=10px>Стандартный</size>") && can) { GameModeTab = 1; CustomNetworkHelper.RpcGM(); }
+            if (GUILayout.Button("<size=10px>Мини-игры</size>") && can) { GameModeTab = 2; CustomNetworkHelper.RpcGM(); }
+            if (GUILayout.Button("<size=10px>Зомби</size>") && can) { GameModeTab = 3; CustomNetworkHelper.RpcGM(); }
+            if (GUILayout.Button("<size=10px>Картошка</size>") && can) { GameModeTab = 4; CustomNetworkHelper.RpcGM(); }
+            if (GUILayout.Button("<size=10px>Салки</size>") && can) { GameModeTab = 5; CustomNetworkHelper.RpcGM(); }
+            if (GUILayout.Button("<size=10px>Море волнуется</size>") && can) { GameModeTab = 6; CustomNetworkHelper.RpcGM(); }
+            if (GUILayout.Button("<size=10px>FFA</size>") && can) { GameModeTab = 7; CustomNetworkHelper.RpcGM(); }
+            if (GUILayout.Button("<size=10px>К&П</size>") && can) { GameModeTab = 8; CustomNetworkHelper.RpcGM(); }
+            if (GUILayout.Button("<size=10px>Забег</size>") && can) { GameModeTab = 9; CustomNetworkHelper.RpcGM(); }
+            if (GUILayout.Button("<size=10px>Хитман</size>") && can) { GameModeTab = 10; CustomNetworkHelper.RpcGM(); }
         }
         else
         {
@@ -303,7 +304,7 @@ public class MMPuLGUI : MonoBehaviour
                         GUILayout.BeginHorizontal(); GUILayout.Space(20); GUILayout.BeginVertical();
                         int plrs = 15;
                         try { plrs = PlayerControl.AllPlayerControls.Count; } catch { }
-                        var (minTeams, maxTeams, strTeams, _) = GetTeamDistribution(selectedTeamsFFA, plrs);
+                        var (minTeams, maxTeams, strTeams, _) = Helpers.GetTeamDistribution(selectedTeamsFFA, plrs);
                         GUILayout.Label($"{selectedTeamsFFA} Команд: {strTeams}");
                         selectedTeamsFFA = Math.Min(selectedTeamsFFA, maxTeams);
                         selectedTeamsFFA = (byte)GUILayout.HorizontalSlider(selectedTeamsFFA, minTeams, maxTeams);
@@ -314,17 +315,7 @@ public class MMPuLGUI : MonoBehaviour
                 case 8:
                     GUILayout.Label("<b>Копы и Преступники</b>");
                     GUILayout.Space(10);
-                    /* bool isHideNSeek2 = false;
-                    if (GameManager.Instance != null && GameManager.Instance.LogicOptions != null && GameManager.Instance.LogicOptions.currentGameOptions != null)
-                    {
-                        var gMode2 = GameManager.Instance.LogicOptions.currentGameOptions.GameMode;
-                        if (gMode2 == GameModes.HideNSeek || gMode2 == GameModes.SeekFools) isHideNSeek2 = true;
-                    }
 
-                    if (!isHideNSeek2)
-                    {
-                        GUILayout.Label("<b>Режим Копы и Преступник работает только\nв режиме ПРЯТОК (Hide & Seek)!</b>");
-                    } */
                     SameTasks = GUILayout.Toggle(SameTasks, "У всех одинаковые задания");
                     GUILayout.Label($"Дистанция поимки: {CopsCatchDistance:F1}m");
                     CopsCatchDistance = GUILayout.HorizontalSlider(CopsCatchDistance, 0.5f, 1.5f);
@@ -427,11 +418,11 @@ public class MMPuLGUI : MonoBehaviour
                             if (PlayerControl.LocalPlayer != null)
                             {
                                 GUILayout.BeginHorizontal(); GUILayout.Space(20); GUILayout.BeginVertical();
-                                GUILayout.Label($"{PlayerControl.LocalPlayer.Data.PlayerName}: {IsPlayerInRoom(PlayerControl.LocalPlayer)}");
-                                GUILayout.Label($"{PlayerControl.LocalPlayer.Data.PlayerName}: {HostRoom1SAgo()}");
+                                GUILayout.Label($"{PlayerControl.LocalPlayer.Data.PlayerName}: {Helpers.IsPlayerInRoom(PlayerControl.LocalPlayer)}");
+                                GUILayout.Label($"{PlayerControl.LocalPlayer.Data.PlayerName}: {Helpers.HostRoom1SAgo()}");
                                 GUILayout.Label($"{PlayerControl.LocalPlayer.Data.PlayerName}: {PlayerControl.LocalPlayer.GetTruePosition()}");
-                                GUILayout.Label($"{PlayerControl.LocalPlayer.Data.PlayerName}: {HostPos1SAgo()}");
-                                GUILayout.Label($"{PlayerControl.LocalPlayer.Data.PlayerName}: {string.Join(", ", PlayerRooms(PlayerControl.LocalPlayer).Select(room => room.RoomId))}");
+                                GUILayout.Label($"{PlayerControl.LocalPlayer.Data.PlayerName}: {Helpers.HostPos1SAgo()}");
+                                GUILayout.Label($"{PlayerControl.LocalPlayer.Data.PlayerName}: {string.Join(", ", Helpers.PlayerRooms(PlayerControl.LocalPlayer).Select(room => room.RoomId))}");
                                 GUILayout.EndVertical(); GUILayout.EndHorizontal();
                             }
                         }
@@ -443,25 +434,25 @@ public class MMPuLGUI : MonoBehaviour
                     GUILayout.Space(10);
                     if (GUILayout.Button("<b>Сохранить настройки</b>"))
                     {
-                        Utils.MMPuLConfig.SaveGameSettings();
+                        Utils.ConfigManager.SaveGameSettings();
                     }
                     var host = AmongUsClient.Instance.GetHost();
                     if (GUILayout.Button(nextSendTime < Time.time ? "<b>Отправить в чат правила выбранного режима</b>" : $"<b>{nextSendTime - Time.time:F1}</b>") && Time.time >= nextSendTime && host != null && playerVersions.ContainsKey(host.Character?.PlayerId ?? byte.MaxValue))
                     {
                         nextSendTime = Time.time + SendCooldown;
-                        SendGMRules();
+                        Helpers.SendGMRules();
                     }
                     if (GUILayout.Button(nextSendTime < Time.time ? "<b>Отправить в чат настры выбранного режима</b>" : $"<b>{nextSendTime - Time.time:F1}</b>") && Time.time >= nextSendTime && AmongUsClient.Instance.AmHost)
                     {
                         nextSendTime = Time.time + SendCooldown;
-                        SendGMSettings();
+                        Helpers.SendGMSettings();
                     }
                     disabledChatWinText = GUILayout.Toggle(disabledChatWinText, "Отключить отправку победителей в чат");
                     GUILayout.Space(10);
                     GUILayout.Label("Отображение вашей версии мода для других");
                     GUILayout.Space(5);
-                    if (mmpulverHue == mmpulverHueLast) GUILayout.Label($"Выбранный цвет: <color=#{HueToHex(mmpulverHue)}>MMPuL {mmpulver}</color>");
-                    else GUILayout.Label($"Выбранный цвет: <color=#{HueToHex(mmpulverHue)}>MMPuL Reforged {mmpulver}</color>*");
+                    if (mmpulverHue == mmpulverHueLast) GUILayout.Label($"Выбранный цвет: <color=#{Helpers.HueToHex(mmpulverHue)}>MMPuL {mmpulver}</color>");
+                    else GUILayout.Label($"Выбранный цвет: <color=#{Helpers.HueToHex(mmpulverHue)}>MMPuL Reforged {mmpulver}</color>*");
                     if (unlockmmpulverHue) mmpulverHue = (byte)Mathf.Round(GUILayout.HorizontalSlider(mmpulverHue, 0f, 255f));
                     else mmpulverHue = (byte)Math.Min(Mathf.Round(GUILayout.HorizontalSlider(mmpulverHue, 0f, 255f) / 10f) * 10f, 255f);
                     if (!AmongUsClient.Instance.IsInGame) mmpulverHueLast = mmpulverHue;
