@@ -84,12 +84,13 @@ public struct States
     public static int TaggerCount = 1;
     public static float TaggerSpeedMod = 1.25f;
 
-    // море волнуется
+    // светофор
     public static float TrafficGreenDuration = 5f; 
     public static float TrafficYellowDuration = 0.5f; 
     public static float TrafficRedDuration = 5f;
     public static float TrafficRedDelay = 2f;
     public static float TrafficMatchDuration = 60f;
+    public static bool _trafficOnlyOne = false;
 
     // ffa
     public static bool IsTeamFFAActive = false;

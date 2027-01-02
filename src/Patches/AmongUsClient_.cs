@@ -1,5 +1,6 @@
 ﻿using HarmonyLib;
 using InnerNet;
+using mmpul.src.Modes;
 using mmpul.src.Utils;
 using UnityEngine;
 using static mmpul.src.MultiModePlugin;
@@ -13,16 +14,16 @@ public static class UpdatePatch
 {
     public static void Postfix()
     {
-        if (NeedToSnapHost)
+        if (HotPotatoMode.NeedToSnapHost)
         {
-            HostSnapTimer += Time.deltaTime;
+            HotPotatoMode.HostSnapTimer += Time.deltaTime;
 
-            if (HostSnapTimer >= 0.15f)
+            if (HotPotatoMode.HostSnapTimer >= 0.15f)
             {
-                PlayerControl.LocalPlayer?.NetTransform.RpcSnapTo(HostTargetSnapPosition);
+                PlayerControl.LocalPlayer?.NetTransform.RpcSnapTo(HotPotatoMode.HostTargetSnapPosition);
 
-                NeedToSnapHost = false;
-                HostSnapTimer = 0f;
+                HotPotatoMode.NeedToSnapHost = false;
+                HotPotatoMode.HostSnapTimer = 0f;
             }
         }
 
@@ -35,27 +36,27 @@ public static class UpdatePatch
             {
                 if (GameModeTab == 3)
                 {
-                    UpdateZombieMode();
+                    ZombieMode.UpdateZombieMode();
                 }
                 else if (GameModeTab == 2)
                 {
-                    UpdateMiniGamesMode();
+                    MiniGames.UpdateMiniGamesMode();
                 }
                 else if (GameModeTab == 4)
                 {
-                    UpdateHotPotatoMode();
+                    HotPotatoMode.UpdateHotPotatoMode();
                 }
                 else if (GameModeTab == 5)
                 {
-                    UpdateFreezeTagMode();
+                    FreezeTagMode.UpdateFreezeTagMode();
                 }
                 else if (GameModeTab == 6)
                 {
-                    UpdateTrafficLightMode();
+                    TrafficLightMode.UpdateTrafficLightMode();
                 }
                 else if (GameModeTab == 8)
                 {
-                    UpdateCopsAndRobbersMode();
+                    CopsNRobbersMode.UpdateCopsAndRobbersMode();
                 }
             }
             else
@@ -64,49 +65,49 @@ public static class UpdatePatch
                 IsSSPartySwapActive = false;
                 IsSSPartyActive = false;
                 IsChaosActive = false;
-                _zombieGameActive = false;
-                _patientZeroSpawned = false;
-                _zombieTimer = 0f;
-                _zombieMatchTimer = 0f;
+                ZombieMode._zombieGameActive = false;
+                ZombieMode._patientZeroSpawned = false;
+                ZombieMode._zombieTimer = 0f;
+                ZombieMode._zombieMatchTimer = 0f;
 
-                _miniGamesApplied = false;
-                _miniGamesTimer = 0f;
-                MiniGameCloneActive = false;
-                MiniGameCloneFails.Clear();
-                MiniGameSchoolActive = false;
-                MiniGameSchoolFails.Clear();
+                MiniGames._miniGamesApplied = false;
+                MiniGames._miniGamesTimer = 0f;
+                MiniGames.MiniGameCloneActive = false;
+                MiniGames.MiniGameCloneFails.Clear();
+                MiniGames.MiniGameSchoolActive = false;
+                MiniGames.MiniGameSchoolFails.Clear();
 
-                _potatoGameActive = false;
-                _firstPotatoSpawned = false;
-                _potatoGlobalTimer = 0f;
-                _potatoSpawnTimer = 0f;
-                _potatoDetonationTimer = 0f;
-                _potatoCooldownTimer = 0f;
-                _playerWithPotatoId = 255;
+                HotPotatoMode._potatoGameActive = false;
+                HotPotatoMode._firstPotatoSpawned = false;
+                HotPotatoMode._potatoGlobalTimer = 0f;
+                HotPotatoMode._potatoSpawnTimer = 0f;
+                HotPotatoMode._potatoDetonationTimer = 0f;
+                HotPotatoMode._potatoCooldownTimer = 0f;
+                HotPotatoMode._playerWithPotatoId = 255;
 
-                _freezeTagGameActive = false;
-                _freezeTagGlobalTimer = 0f;
-                _freezeTagStarted = false;
-                FrozenTimers.Clear();
-                PlayerCooldowns.Clear();
-                TaggerIds.Clear();
+                FreezeTagMode._freezeTagGameActive = false;
+                FreezeTagMode._freezeTagGlobalTimer = 0f;
+                FreezeTagMode._freezeTagStarted = false;
+                FreezeTagMode.FrozenTimers.Clear();
+                FreezeTagMode.PlayerCooldowns.Clear();
+                FreezeTagMode.TaggerIds.Clear();
 
-                _trafficGameActive = false;
-                _trafficStateTimer = 0f;
-                _trafficRedGraceTimer = 0f;
-                _trafficGraceActive = false;
-                _trafficGlobalTimer = 0f;
-                TrafficRedPositions.Clear();
-                TrafficCompletedPlayers.Clear();
+                TrafficLightMode._trafficGameActive = false;
+                TrafficLightMode._trafficStateTimer = 0f;
+                TrafficLightMode._trafficRedGraceTimer = 0f;
+                TrafficLightMode._trafficGraceActive = false;
+                TrafficLightMode._trafficGlobalTimer = 0f;
+                TrafficLightMode.TrafficRedPositions.Clear();
+                TrafficLightMode.TrafficCompletedPlayers.Clear();
 
                 IsFFAActive = false;
 
-                _copsGameActive = false;
-                _copsTeleported = false;
-                _copsReady = false;
-                _copsGlobalTimer = 0f;
-                IsInJail.Clear();
-                _copCatchCooldowns.Clear();
+                CopsNRobbersMode._copsGameActive = false;
+                CopsNRobbersMode._copsTeleported = false;
+                CopsNRobbersMode._copsReady = false;
+                CopsNRobbersMode._copsGlobalTimer = 0f;
+                CopsNRobbersMode.IsInJail.Clear();
+                CopsNRobbersMode._copCatchCooldowns.Clear();
 
                 RoomRushActive = false;
 

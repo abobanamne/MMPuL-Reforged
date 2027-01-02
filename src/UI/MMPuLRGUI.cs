@@ -1,4 +1,5 @@
 ﻿using InnerNet;
+using mmpul.src.Modes;
 using mmpul.src.Utils;
 using System;
 using System.Linq;
@@ -54,7 +55,7 @@ public class MMPuLRGUI : MonoBehaviour
         else color = new Color(1f, 1f, 1f);
         color.a = alpha;
         GUI.backgroundColor = color;
-        _windowRect = GUI.Window(676767, _windowRect, (GUI.WindowFunction)DrawWindow, $"MMPuL Reforged {mmpulver}");
+        _windowRect = GUI.Window(69, _windowRect, (GUI.WindowFunction)DrawWindow, $"MMPuL Reforged {mmpulver}");
     }
 
     private void DrawWindow(int id)
@@ -95,8 +96,8 @@ public class MMPuLRGUI : MonoBehaviour
             if (GUILayout.Button("<size=10px>Мини-игры</size>") && can) { GameModeTab = 2; CustomNetworkHelper.RpcGM(); }
             if (GUILayout.Button("<size=10px>Зомби</size>") && can) { GameModeTab = 3; CustomNetworkHelper.RpcGM(); }
             if (GUILayout.Button("<size=10px>Картошка</size>") && can) { GameModeTab = 4; CustomNetworkHelper.RpcGM(); }
-            if (GUILayout.Button("<size=10px>Салки</size>") && can) { GameModeTab = 5; CustomNetworkHelper.RpcGM(); }
-            if (GUILayout.Button("<size=10px>Море волнуется</size>") && can) { GameModeTab = 6; CustomNetworkHelper.RpcGM(); }
+            if (GUILayout.Button("<size=10px>Заморозка</size>") && can) { GameModeTab = 5; CustomNetworkHelper.RpcGM(); }
+            if (GUILayout.Button("<size=10px>Светофор</size>") && can) { GameModeTab = 6; CustomNetworkHelper.RpcGM(); }
             if (GUILayout.Button("<size=10px>FFA</size>") && can) { GameModeTab = 7; CustomNetworkHelper.RpcGM(); }
             if (GUILayout.Button("<size=10px>К&П</size>") && can) { GameModeTab = 8; CustomNetworkHelper.RpcGM(); }
             if (GUILayout.Button("<size=10px>Забег</size>") && can) { GameModeTab = 9; CustomNetworkHelper.RpcGM(); }
@@ -229,24 +230,13 @@ public class MMPuLRGUI : MonoBehaviour
 
                     GUILayout.Label($"Длительность матча: {PotatoMatchDuration:F0}s");
                     PotatoMatchDuration = GUILayout.HorizontalSlider(PotatoMatchDuration, 60f, 300f);
-                    PotatoMatchDuration = Mathf.Round(PotatoMatchDuration / 10f) * 10f; // Шаг 10 секунд
+                    PotatoMatchDuration = Mathf.Round(PotatoMatchDuration / 10f) * 10f; 
                     break;
 
                 case 5:
                     GUILayout.Label("<b>Заморозки</b>");
                     GUILayout.Space(10);
 
-                    /* bool isHideNSeek = false;
-                    if (GameManager.Instance != null && GameManager.Instance.LogicOptions != null && GameManager.Instance.LogicOptions.currentGameOptions != null)
-                    {
-                        var gMode = GameManager.Instance.LogicOptions.currentGameOptions.GameMode;
-                        if (gMode == GameModes.HideNSeek || gMode == GameModes.SeekFools) isHideNSeek = true;
-                    }
-
-                    if (!isHideNSeek)
-                    {
-                        GUILayout.Label("<b>Режим Заморозки работает только\nв режиме ПРЯТОК (Hide & Seek)!</b>");
-                    } */
                     GUILayout.Label($"Дистанция контакта: {FreezeDistance:F1}m");
                     FreezeDistance = GUILayout.HorizontalSlider(FreezeDistance, 0.5f, 1.5f);
 
@@ -273,20 +263,17 @@ public class MMPuLRGUI : MonoBehaviour
                     break;
 
                 case 6:
-                    GUILayout.Label("<b>Море волнуется</b>");
+                    GUILayout.Label("<b>Светофор</b>");
                     GUILayout.Space(10);
-                    // 1. Время зеленого света (Шаг: 1)
                     _trafficOnlyOne = GUILayout.Toggle(_trafficOnlyOne, "Побеждает первый выполнивший задания");
                     SameTasks = GUILayout.Toggle(SameTasks, "У всех одинаковые задания");
                     GUILayout.Label($"Время зеленого света: {TrafficGreenDuration:F0}s");
                     TrafficGreenDuration = Mathf.Round(GUILayout.HorizontalSlider(TrafficGreenDuration, 3f, 20f));
 
-                    // 2. Время желтого света (Шаг: 0.05)
                     GUILayout.Label($"Время желтого света: {TrafficYellowDuration:F2}s");
                     float rawYellow = GUILayout.HorizontalSlider(TrafficYellowDuration, 0.25f, 2.00f);
                     TrafficYellowDuration = Mathf.Round(rawYellow / 0.05f) * 0.05f;
 
-                    // 3. Время красного света (Шаг: 1)
                     GUILayout.Label($"Время красного света: {TrafficRedDuration:F0}s");
                     TrafficRedDuration = Mathf.Round(GUILayout.HorizontalSlider(TrafficRedDuration, 3f, 20f));
 
@@ -375,11 +362,11 @@ public class MMPuLRGUI : MonoBehaviour
                     }
                     if (GUILayout.Button("<b>Закончить игру</b>"))
                     {
-                        _zombieGameActive = false;
-                        _potatoGameActive = false;
-                        _freezeTagGameActive = false;
-                        _trafficGameActive = false;
-                        _copsGameActive = false;
+                        ZombieMode._zombieGameActive = false;
+                        HotPotatoMode._potatoGameActive = false;
+                        FreezeTagMode._freezeTagGameActive = false;
+                        TrafficLightMode._trafficGameActive = false;
+                        CopsNRobbersMode._copsGameActive = false;
                         GameManager.Instance.RpcEndGame(GameOverReason.ImpostorDisconnect, false);
                     }
                     GUILayout.EndHorizontal();
@@ -473,16 +460,18 @@ public class MMPuLRGUI : MonoBehaviour
         GUI.DragWindow();
     }
 
-    Texture2D MakeTex(int width, int height, Color col)
-    {
-        Color[] pix = new Color[width * height];
-        for (int i = 0; i < pix.Length; i++)
-            pix[i] = col;
 
-        Texture2D result = new Texture2D(width, height);
-        result.SetPixels(pix);
-        result.Apply();
-        return result;
-    }
+
+    //Texture2D MakeTex(int width, int height, Color col)
+    //{
+    //    Color[] pix = new Color[width * height];
+    //    for (int i = 0; i < pix.Length; i++)
+    //        pix[i] = col;
+
+    //    Texture2D result = new Texture2D(width, height);
+    //    result.SetPixels(pix);
+    //    result.Apply();
+    //    return result;
+    //}
 }
 

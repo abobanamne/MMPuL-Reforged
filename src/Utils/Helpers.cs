@@ -6,6 +6,8 @@ using System.Linq;
 using UnityEngine;
 using static mmpul.src.Utils.States;
 using static mmpul.src.MultiModePlugin;
+using System.Collections;
+using BepInEx.Unity.IL2CPP.Utils.Collections;
 
 
 namespace mmpul.src.Utils;
@@ -72,6 +74,75 @@ public static class Helpers
         (5, SystemTypes.Dropship),
     };
 
+    public static readonly Dictionary<byte, Dictionary<SystemTypes, byte>> MapRoomTaskIds = new()
+    {
+
+            { 0, new Dictionary<SystemTypes, byte> {
+                { SystemTypes.Admin, 0 }, { SystemTypes.Weapons, 2 }, { SystemTypes.UpperEngine, 3 },
+                { SystemTypes.MedBay, 5 }, { SystemTypes.Storage, 6 }, { SystemTypes.Reactor, 7 },
+                { SystemTypes.LifeSupp, 8 }, { SystemTypes.Cafeteria, 9 }, { SystemTypes.Comms, 10 },
+                { SystemTypes.Electrical, 11 }, { SystemTypes.Nav, 12 }, { SystemTypes.Shields, 18 }
+            }},
+            { 3, new Dictionary<SystemTypes, byte> { // Dleks — аналог Skeld
+				{ SystemTypes.Admin, 0 }, { SystemTypes.Weapons, 2 }, { SystemTypes.UpperEngine, 3 },
+                { SystemTypes.MedBay, 5 }, { SystemTypes.Storage, 6 }, { SystemTypes.Reactor, 7 },
+                { SystemTypes.LifeSupp, 8 }, { SystemTypes.Cafeteria, 9 }, { SystemTypes.Comms, 10 },
+                { SystemTypes.Electrical, 11 }, { SystemTypes.Nav, 12 }, { SystemTypes.Shields, 18 }
+            }},
+            { 1, new Dictionary<SystemTypes, byte> {
+                { SystemTypes.Admin, 1 }, { SystemTypes.MedBay, 2 }, { SystemTypes.Reactor, 4 },
+                { SystemTypes.Storage, 10 }, { SystemTypes.Greenhouse, 14 }, { SystemTypes.Launchpad, 15 },
+                { SystemTypes.Laboratory, 16 }, { SystemTypes.Cafeteria, 19 }, { SystemTypes.Balcony, 20 },
+                { SystemTypes.Office, 23 }
+            }},
+            { 2, new Dictionary<SystemTypes, byte> {
+                { SystemTypes.Dropship, 1 }, { SystemTypes.Weapons, 4 }, { SystemTypes.Electrical, 6 },
+                { SystemTypes.Specimens, 7 }, { SystemTypes.Storage, 10 }, { SystemTypes.BoilerRoom, 13 },
+                { SystemTypes.Comms, 18 }, { SystemTypes.LifeSupp, 24 }
+            }},
+            { 4, new Dictionary<SystemTypes, byte> {
+                { SystemTypes.Electrical, 2 }, { SystemTypes.CargoBay, 9 }, { SystemTypes.MainHall, 11 },
+                { SystemTypes.Security, 16 }, { SystemTypes.Lounge, 17 }, { SystemTypes.VaultRoom, 19 },
+                { SystemTypes.Cockpit, 20 }, { SystemTypes.Armory, 21 }, { SystemTypes.Comms, 23 },
+                { SystemTypes.Medical, 24 }, { SystemTypes.ViewingDeck, 25 }, { SystemTypes.Showers, 33 },
+                { SystemTypes.Records, 36 }, { SystemTypes.Kitchen, 40 }
+            }},
+            { 5, new Dictionary<SystemTypes, byte> {
+                { SystemTypes.Lookout, 1 }, { SystemTypes.FishingDock, 4 }, { SystemTypes.Greenhouse, 5 },
+                { SystemTypes.UpperEngine, 6 }, { SystemTypes.MiningPit, 9 }, { SystemTypes.Storage, 11 },
+                { SystemTypes.Laboratory, 13 }, { SystemTypes.Cafeteria, 17 }, { SystemTypes.Comms, 19 },
+                { SystemTypes.SleepingQuarters, 23 }, { SystemTypes.Reactor, 26 }
+            }}
+    };
+
+    public static readonly Dictionary<byte, Queue<Vector2>> playerBuffers = new();
+
+    public static string HueToHex(byte hue)
+    {
+        double h = hue / 255.0 * 360.0;
+
+        double s = 1.0;
+        double v = 1.0;
+
+        double c = v * s;
+        double x = c * (1 - Math.Abs((h / 60.0) % 2 - 1));
+        double m = v - c;
+
+        double r = 0, g = 0, b = 0;
+
+        if (h < 60) { r = c; g = x; }
+        else if (h < 120) { r = x; g = c; }
+        else if (h < 180) { g = c; b = x; }
+        else if (h < 240) { g = x; b = c; }
+        else if (h < 300) { r = x; b = c; }
+        else { r = c; b = x; }
+
+        byte R = (byte)((r + m) * 255);
+        byte G = (byte)((g + m) * 255);
+        byte B = (byte)((b + m) * 255);
+
+        return $"{R:X2}{G:X2}{B:X2}";
+    }
 
     public static (byte minTeams, byte maxTeams, string strTeams, byte[] teamDistribution) GetTeamDistribution(int selectedTeams, int playerCount)
     {
@@ -96,20 +167,6 @@ public static class Helpers
         return (minTeams, maxTeams, strTeams, distribution);
     }
 
-    public static bool IsPlayerInRoom(PlayerControl player)
-    {
-        if (!player) return false;
-        var rooms = PlayerRooms(player);
-        if (rooms.Count == 0) return false;
-        foreach (var room in rooms)
-        {
-            if (!room) return false;
-            if (room.RoomId is SystemTypes.Hallway) return false;
-
-            if (Hallways.Contains((GameOptionsManager.Instance.CurrentGameOptions.MapId, room.RoomId))) return false;
-        }
-        return true;
-    }
     public static List<PlainShipRoom> PlayerRooms(PlayerControl player)
     {
         var rooms = new List<PlainShipRoom>();
@@ -122,6 +179,97 @@ public static class Helpers
             if (player.Collider.IsTouching(area)) rooms.Add(room);
         }
         return rooms;
+    }
+    public static List<PlainShipRoom> RoomsAtPosition(Vector2 worldPosition)
+    {
+        var rooms = new List<PlainShipRoom>();
+        if (!ShipStatus.Instance) return rooms;
+
+        foreach (var room in ShipStatus.Instance.AllRooms)
+        {
+            var area = room.roomArea;
+            if (!area) continue;
+
+            if (area.OverlapPoint(worldPosition))
+            {
+                rooms.Add(room);
+            }
+        }
+        return rooms;
+    }
+
+    public static Vector2 HostPos1SAgo() => GetPosition05SecondsAgo(PlayerControl.LocalPlayer);
+    public static Vector2 GetPosition05SecondsAgo(PlayerControl player)
+    {
+        if (player == null) return Vector2.zero;
+
+        byte id = player.PlayerId;
+        if (playerBuffers.TryGetValue(id, out var buffer) && buffer.Count > 0)
+        {
+            return buffer.Peek();
+        }
+
+        return player.GetTruePosition();
+    }
+    public static Vector2 GetPlayerPosition(PlayerControl player)
+    {
+        if (player == PlayerControl.LocalPlayer)
+        {
+            return HostPos1SAgo();
+        }
+        return player.GetTruePosition();
+    }
+
+    public static int GetPlayerColor(PlayerControl player)
+    {
+        if (player == null) return -1;
+
+        if (TrackedColors.ContainsKey(player.PlayerId))
+        {
+            return TrackedColors[player.PlayerId];
+        }
+
+        return 10;
+    }
+
+    public static bool IsPlayerInTargetRoom(PlayerControl player, SystemTypes targetRoom)
+    {
+        if (player == null || player.Data == null) return false;
+        if (player.inVent || player.onLadder || player.inMovingPlat) return false;
+        Vector2 pos = GetPlayerPosition(player);
+        List<PlainShipRoom> rooms = Helpers.RoomsAtPosition(pos);
+        foreach (var room in rooms)
+        {
+            if (room != null && room.RoomId == targetRoom)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+    public static bool HostRoom1SAgo() => WasPlayerInRoom05SecondsAgo(PlayerControl.LocalPlayer); 
+    public static bool WasPlayerInRoom05SecondsAgo(PlayerControl player)
+    {
+        if (!player) return false;
+
+        RecordPositionsRoutineStart(player);
+
+        Vector2 pastPosition = GetPosition05SecondsAgo(player);
+
+        var rooms = RoomsAtPosition(pastPosition);
+        if (rooms.Count == 0) return false;
+
+        foreach (var room in rooms)
+        {
+            if (!room) continue;
+            if (room.RoomId is SystemTypes.Hallway) continue;
+
+            if (Hallways.Contains((GameOptionsManager.Instance.CurrentGameOptions.MapId, room.RoomId))) continue;
+
+            return true;
+        }
+
+        return false;
     }
     public static bool IsInRange(PlayerControl p1, PlayerControl p2, float maxDistance)
     {
@@ -166,8 +314,61 @@ public static class Helpers
 
         return true;
     }
-    public static Vector2 HostPos1SAgo() { return Coroutines.Instance.GetPosition05SecondsAgo(PlayerControl.LocalPlayer); }
-    public static bool HostRoom1SAgo() { return Coroutines.Instance.WasPlayerInRoom05SecondsAgo(PlayerControl.LocalPlayer); }
+    public static bool IsPlayerInRoom(PlayerControl player)
+    {
+        if (!player) return false;
+        var rooms = PlayerRooms(player);
+        if (rooms.Count == 0) return false;
+        foreach (var room in rooms)
+        {
+            if (!room) return false;
+            if (room.RoomId is SystemTypes.Hallway) return false;
+
+            if (Hallways.Contains((GameOptionsManager.Instance.CurrentGameOptions.MapId, room.RoomId))) return false;
+        }
+        return true;
+    }
+
+    public static void RecordPositionsRoutineStart(PlayerControl player)
+    {
+        if (player == null) return;
+
+        byte id = player.PlayerId;
+        if (!playerBuffers.ContainsKey(id))
+        {
+            playerBuffers[id] = new Queue<Vector2>();
+            CoroutineManager.Instance.StartCoroutine(RecordPlayerRoutine(player).WrapToIl2Cpp());
+        }
+    }
+
+    public static IEnumerator RecordPlayerRoutine(PlayerControl player)
+    {
+        int maxQueueSize = 10;
+        byte id = player.PlayerId;
+
+        while (GameManager.Instance != null && AmongUsClient.Instance.GameState == AmongUsClient.GameStates.Started)
+        {
+            if (player != null && !player.Data.IsDead)
+            {
+                if (!playerBuffers.TryGetValue(id, out var buffer))
+                {
+                    buffer = new Queue<Vector2>();
+                    playerBuffers[id] = buffer;
+                }
+
+                buffer.Enqueue(player.GetTruePosition());
+
+                if (buffer.Count > maxQueueSize)
+                {
+                    buffer.Dequeue();
+                }
+            }
+
+            yield return new WaitForSeconds(0.05f);
+        }
+
+        playerBuffers.Remove(id);
+    }
 
 
     public static void SendGMSettings()
@@ -489,30 +690,134 @@ public static class Helpers
         }
     }
 
-    public static string HueToHex(byte hue)
+    public static void SetPlayerColorSecure(PlayerControl player, byte colorId)
     {
-        double h = hue / 255.0 * 360.0;
+        if (player == null) return;
 
-        double s = 1.0;
-        double v = 1.0;
+        try
+        {
+            bool isMe = player.PlayerId == PlayerControl.LocalPlayer.PlayerId;
+            if (colorId == 2)
+            {
+                if (isMe)
+                {
+                    GameManager.Instance.LogicOptions.currentGameOptions.SetFloat(FloatOptionNames.CrewLightMod, ZombieVisionSetting);
+                    GameManager.Instance.LogicOptions.currentGameOptions.SetFloat(FloatOptionNames.PlayerSpeedMod, ZombieSpeedSetting);
+                }
+                else
+                {
+                    IGameOptions publicOptions = CustomNetworkHelper.CreateCloneOptions(GameManager.Instance.LogicOptions.currentGameOptions);
 
-        double c = v * s;
-        double x = c * (1 - Math.Abs((h / 60.0) % 2 - 1));
-        double m = v - c;
+                    publicOptions.SetFloat(FloatOptionNames.CrewLightMod, ZombieVisionSetting); // Ослепление
+                    publicOptions.SetFloat(FloatOptionNames.PlayerSpeedMod, ZombieSpeedSetting); // Динамическая скорость из GUI!
 
-        double r = 0, g = 0, b = 0;
+                    CustomNetworkHelper.SendPrivateOptions(publicOptions, player.OwnerId);
+                }
+            }
+            if (GameModeTab == 4)
+            {
+                float baseSpeed = SavedLobbyOptionsBackup != null ? SavedLobbyOptionsBackup.GetFloat(FloatOptionNames.PlayerSpeedMod)
+                    : GameManager.Instance.LogicOptions.currentGameOptions.GetFloat(FloatOptionNames.PlayerSpeedMod);
 
-        if (h < 60) { r = c; g = x; }
-        else if (h < 120) { r = x; g = c; }
-        else if (h < 180) { g = c; b = x; }
-        else if (h < 240) { g = x; b = c; }
-        else if (h < 300) { r = x; b = c; }
-        else { r = c; b = x; }
+                if (colorId == 4) 
+                {
+                    float targetSpeed = Math.Min(baseSpeed * 1.25f, 3.0f); ;
 
-        byte R = (byte)((r + m) * 255);
-        byte G = (byte)((g + m) * 255);
-        byte B = (byte)((b + m) * 255);
+                    if (isMe)
+                    {
+                        GameManager.Instance.LogicOptions.currentGameOptions.SetFloat(FloatOptionNames.PlayerSpeedMod, targetSpeed);
+                    }
+                    else
+                    {
+                        IGameOptions publicOptions = CustomNetworkHelper.CreateCloneOptions(GameManager.Instance.LogicOptions.currentGameOptions);
+                        publicOptions.SetFloat(FloatOptionNames.PlayerSpeedMod, targetSpeed);
+                        CustomNetworkHelper.SendPrivateOptions(publicOptions, player.OwnerId);
+                    }
+                }
+                else if (colorId == 10)
+                {
+                    if (isMe)
+                    {
+                        GameManager.Instance.LogicOptions.currentGameOptions.SetFloat(FloatOptionNames.PlayerSpeedMod, baseSpeed);
+                    }
+                    else
+                    {
+                        IGameOptions publicOptions = CustomNetworkHelper.CreateCloneOptions(GameManager.Instance.LogicOptions.currentGameOptions);
+                        publicOptions.SetFloat(FloatOptionNames.PlayerSpeedMod, baseSpeed);
+                        CustomNetworkHelper.SendPrivateOptions(publicOptions, player.OwnerId);
+                    }
+                }
+            }
+            if (GameModeTab == 5)
+            {
+                float baseSpeed = SavedLobbyOptionsBackup != null ? SavedLobbyOptionsBackup.GetFloat(FloatOptionNames.PlayerSpeedMod)
+                    : GameManager.Instance.LogicOptions.currentGameOptions.GetFloat(FloatOptionNames.PlayerSpeedMod);
 
-        return $"{R:X2}{G:X2}{B:X2}";
+                float targetSpeed = baseSpeed;
+
+                if (colorId == 0) 
+                {
+                    targetSpeed = Math.Min(baseSpeed * TaggerSpeedMod, 3.0f);
+                }
+                else if (colorId == 10) 
+                {
+                    targetSpeed = 0.1e-10f;
+                }
+                else if (colorId == 11) 
+                {
+                    targetSpeed = baseSpeed;
+                }
+
+                if (isMe)
+                {
+                    GameManager.Instance.LogicOptions.currentGameOptions.SetFloat(FloatOptionNames.PlayerSpeedMod, targetSpeed);
+                }
+                else
+                {
+                    IGameOptions publicOptions = CustomNetworkHelper.CreateCloneOptions(GameManager.Instance.LogicOptions.currentGameOptions);
+                    publicOptions.SetFloat(FloatOptionNames.PlayerSpeedMod, targetSpeed);
+                    CustomNetworkHelper.SendPrivateOptions(publicOptions, player.OwnerId);
+                }
+            }
+            if (GameModeTab == 8)
+            {
+                float baseSpeed = SavedLobbyOptionsBackup != null ? SavedLobbyOptionsBackup.GetFloat(FloatOptionNames.PlayerSpeedMod)
+                    : GameManager.Instance.LogicOptions.currentGameOptions.GetFloat(FloatOptionNames.PlayerSpeedMod);
+
+                float targetSpeed = baseSpeed;
+
+                if (colorId == 1) 
+                {
+                    targetSpeed = Math.Min(baseSpeed * 1.2f, 3.0f);
+                }
+                else if (colorId == 5)
+                {
+                    targetSpeed = 0.1e-10f;
+                }
+                else if (colorId == 6)
+                {
+                    targetSpeed = baseSpeed;
+                }
+
+                if (isMe)
+                {
+                    GameManager.Instance.LogicOptions.currentGameOptions.SetFloat(FloatOptionNames.PlayerSpeedMod, targetSpeed);
+                }
+                else
+                {
+                    IGameOptions publicOptions = CustomNetworkHelper.CreateCloneOptions(GameManager.Instance.LogicOptions.currentGameOptions);
+                    publicOptions.SetFloat(FloatOptionNames.PlayerSpeedMod, targetSpeed);
+                    CustomNetworkHelper.SendPrivateOptions(publicOptions, player.OwnerId);
+                }
+            }
+            player.RpcSetColor(colorId);
+            UnityEngine.Debug.Log($"[MMPuL Reforged] {player.Data.PlayerName} got color {colorId}");
+            TrackedColors[player.PlayerId] = colorId;
+        }
+        catch (Exception e)
+        {
+            UnityEngine.Debug.Log("[MMPuL Reforged] SCS Error: " + e.Message);
+        }
     }
+
 }

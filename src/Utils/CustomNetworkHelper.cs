@@ -128,7 +128,7 @@ internal class CustomNetworkHelper
 
     public static void RpcGM()
     {
-        if (!States.ShouldSendModRpc) return;
+        if (!States.ShouldSendModRpc || PlayerControl.LocalPlayer == null) return;
         MessageWriter writer = AmongUsClient.Instance.StartRpcImmediately(PlayerControl.LocalPlayer.NetId, 112, SendOption.Reliable);
         writer.Write(States.GameModeTab);
         AmongUsClient.Instance.FinishRpcImmediately(writer);
@@ -215,11 +215,11 @@ internal class CustomNetworkHelper
                 SendPrivateOptions(normalOptions, player.OwnerId);
             }
 
-            UnityEngine.Debug.Log("[MMPuL] All players successfully reset to original lobby options.");
+            UnityEngine.Debug.Log("[MMPuL Reforged] All players successfully reset to original lobby options.");
         }
         catch (Exception e)
         {
-            UnityEngine.Debug.Log("[MMPuL] Reset Error: " + e.Message);
+            UnityEngine.Debug.Log("[MMPuL Reforged] Reset Error: " + e.Message);
         }
     }
 }
